@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prompt Regression playground</title><style>body{font-family:system-ui;max-width:860px;margin:40px auto;padding:0 20px;line-height:1.55;color:#17202a}label{display:block;font-weight:600;margin:18px 0 6px}textarea{width:100%;min-height:150px;padding:14px;border:1px solid #bbb;border-radius:12px;font:13px ui-monospace,monospace;box-sizing:border-box}input{width:90px;padding:8px;border:1px solid #bbb;border-radius:8px;font:inherit}button{margin:14px 0;padding:10px 18px;border:0;border-radius:999px;background:#146c43;color:white;font:inherit;cursor:pointer}pre{white-space:pre-wrap;background:#f4f6f8;padding:16px;border-radius:12px;overflow:auto}a{color:#0b57d0}</style></head><body><h1>Prompt Regression</h1><p>Edit the snapshot and the candidate outputs. Scoring runs locally in your browser — nothing is sent anywhere.</p><label for="snapshot">Snapshot JSON (prompt + assertions)</label><textarea id="snapshot" dir="auto">{
+  "threshold": 0.8,
+  "cases": [
+    { "id": "greeting-ar", "prompt": "اكتب تحية قصيرة لعميل اسمه سلطان",
+      "expected": "أهلاً وسهلاً بك يا سلطان، كيف أقدر أساعدك اليوم؟",
+      "assertions": [
+        { "type": "arabic-normalized", "value": "اهلا وسهلا بك يا سلطان" },
+        { "type": "contains", "value": "سلطان" }
+      ] },
+    { "id": "order-json", "prompt": "Return the order as JSON",
+      "assertions": [
+        { "type": "json-path", "path": "$.status", "value": "shipped" },
+        { "type": "regex", "value": "\"id\"\\s*:\\s*\\d+" }
+      ] }
+  ]
+}</textarea><label for="candidate">Candidate outputs JSON (case id → output)</label><textarea id="candidate" dir="auto">{
+  "greeting-ar": "اهلا وسهلا بك يا سلطان، كيف اقدر اساعدك اليوم؟",
+  "order-json": "{\"id\": 42, \"status\": \"pending\"}"
+}</textarea><label for="threshold">Fail threshold (0–1, blank = snapshot value)</label><input id="threshold" type="number" min="0" max="1" step="0.05" placeholder="0.8"><br><button id="run">Run regression</button><pre id="out">Loading…</pre><p><a href="https://github.com/9bzero/prompt-regression">Source, CLI, examples, and documentation</a></p><script>setTimeout(()=>{const o=document.querySelector('#out');if(o&&o.textContent==='Loading…')o.textContent='Could not load the library from the CDN. Check your connection and reload, or run it locally from the repository.'},8000)</script><script type="module">
+import { compareOutputs, formatReport } from 'https://cdn.jsdelivr.net/gh/9bzero/prompt-regression@main/src/index.js';
+const snapshot=document.querySelector('#snapshot'), candidate=document.querySelector('#candidate'), threshold=document.querySelector('#threshold'), out=document.querySelector('#out');
+function run(){ try{
+  const opts = threshold.value === '' ? {} : { threshold: Number(threshold.value) };
+  const result = compareOutputs(JSON.parse(snapshot.value), JSON.parse(candidate.value), opts);
+  out.textContent = formatReport(result) + '\n\n' + JSON.stringify(result, null, 2);
+}catch(e){ out.textContent = e.message } }
+document.querySelector('#run').addEventListener('click',run); run();
+</script></body></html>

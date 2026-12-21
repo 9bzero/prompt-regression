@@ -1,0 +1,5 @@
+{
+  "greeting-ar": "اهلا وسهلا بك يا سلطان، كيف اقدر اساعدك اليوم؟",
+  "order-json": "{\"id\": 42, \"status\": \"shipped\", \"items\": [{\"sku\": \"BK-1\"}]}",
+  "refund-policy": "Refunds are available within 30 days of purchase."
+}

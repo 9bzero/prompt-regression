@@ -1,0 +1,12 @@
+[
+  {
+    "id": "greeting-ar",
+    "output": "أهلاً وسهلاً بك يا سلطان، كيف أقدر أساعدك اليوم؟",
+    "prompt": "اكتب تحية قصيرة لعميل اسمه سلطان"
+  },
+  {
+    "id": "refund-policy",
+    "output": "Refunds are available within 30 days of purchase.",
+    "prompt": "Summarize the refund policy in one sentence"
+  }
+]

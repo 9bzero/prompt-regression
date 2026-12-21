@@ -1,0 +1,61 @@
+{
+  "cases": [
+    {
+      "assertions": [
+        {
+          "type": "arabic-normalized",
+          "value": "اهلا وسهلا بك يا سلطان"
+        },
+        {
+          "type": "contains",
+          "value": "سلطان"
+        },
+        {
+          "type": "not-contains",
+          "value": "TODO"
+        }
+      ],
+      "expected": "أهلاً وسهلاً بك يا سلطان، كيف أقدر أساعدك اليوم؟",
+      "id": "greeting-ar",
+      "prompt": "اكتب تحية قصيرة لعميل اسمه سلطان"
+    },
+    {
+      "assertions": [
+        {
+          "path": "$.status",
+          "type": "json-path",
+          "value": "shipped"
+        },
+        {
+          "path": "$.items[0].sku",
+          "type": "json-path"
+        },
+        {
+          "type": "regex",
+          "value": "\"id\"\\s*:\\s*\\d+"
+        }
+      ],
+      "id": "order-json",
+      "prompt": "Return the order as JSON with id and status fields"
+    },
+    {
+      "assertions": [
+        {
+          "type": "exact",
+          "value": "Refunds are available within 30 days of purchase.",
+          "weight": 2
+        },
+        {
+          "type": "regex",
+          "value": "\\b30 days\\b"
+        }
+      ],
+      "expected": "Refunds are available within 30 days of purchase.",
+      "id": "refund-policy",
+      "prompt": "Summarize the refund policy in one sentence"
+    }
+  ],
+  "name": "support-replies",
+  "threshold": 0.8,
+  "version": 1
+}

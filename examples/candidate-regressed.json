@@ -1,0 +1,5 @@
+{
+  "greeting-ar": "مرحبا، كيف أساعدك؟",
+  "order-json": "{\"id\": 42, \"status\": \"pending\", \"items\": []}",
+  "refund-policy": "Refunds are available within 14 days of purchase."
+}

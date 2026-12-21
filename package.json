@@ -1,0 +1,59 @@
+{
+  "author": "s (https://github.com/9bzero)",
+  "bin": {
+    "prompt-regression": "./src/cli.js"
+  },
+  "bugs": {
+    "url": "https://github.com/9bzero/prompt-regression/issues"
+  },
+  "description": "Zero-dependency local regression checks for LLM prompts: snapshot a prompt with expected-output assertions (exact, contains, regex, JSON-path, Arabic-normalized), score candidate outputs, and fail CI below a threshold. No API keys, no network.",
+  "engines": {
+    "node": ">=18"
+  },
+  "exports": {
+    ".": {
+      "default": "./src/index.js",
+      "import": "./src/index.js",
+      "types": "./src/index.d.ts"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "examples"
+  ],
+  "homepage": "https://github.com/9bzero/prompt-regression#readme",
+  "keywords": [
+    "prompt",
+    "llm",
+    "regression-testing",
+    "prompt-engineering",
+    "snapshot-testing",
+    "arabic",
+    "evaluation",
+    "cli",
+    "ai-tools",
+    "local-first",
+    "developer-tools"
+  ],
+  "license": "MIT",
+  "main": "./src/index.js",
+  "name": "prompt-regression",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/9bzero/prompt-regression.git"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "types": "./src/index.d.ts",
+  "version": "0.1.0"
+}
