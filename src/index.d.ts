@@ -90,6 +90,71 @@ export interface RegressionResult {
   cases: CaseResult[];
 }
 
+export type AssertionStability = 'stable-pass' | 'stable-fail' | 'flaky';
+
+export interface RepeatedAssertionResult {
+  index: number;
+  id?: string;
+  type: string;
+  weight: number;
+  runs: number;
+  passes: number;
+  failures: number;
+  /** Fraction of runs passed, 0–1. */
+  passRate: number;
+  status: AssertionStability;
+}
+
+export interface RepeatedCaseResult {
+  id: string;
+  prompt?: string;
+  runs: number;
+  /** Runs in which every assertion of the case passed. */
+  passedRuns: number;
+  passRate: number;
+  meanScore: number;
+  minScore: number;
+  maxScore: number;
+  /** True when at least one assertion passed some runs and failed others. */
+  flaky: boolean;
+  flakyAssertions: number;
+  assertions: RepeatedAssertionResult[];
+}
+
+export interface RepeatedResult {
+  ok: boolean;
+  /** Same as meanScore. */
+  score: number;
+  meanScore: number;
+  minScore: number;
+  maxScore: number;
+  /** Population standard deviation of the per-run scores. */
+  scoreStdDev: number;
+  threshold: number;
+  maxFlakyAssertions: number | null;
+  summary: {
+    runs: number;
+    cases: number;
+    assertions: number;
+    stablePassAssertions: number;
+    stableFailAssertions: number;
+    flakyAssertions: number;
+    flakyCases: number;
+    missingCandidates: string[];
+    extraCandidates: string[];
+  };
+  runs: Array<{
+    run: number;
+    ok: boolean;
+    score: number;
+    passedCases: number;
+    failedCases: number;
+    passedAssertions: number;
+    failedAssertions: number;
+  }>;
+  cases: RepeatedCaseResult[];
+}
+
 export type Candidates =
   | string
   | Array<string | { id?: string; output?: unknown; text?: unknown }>
@@ -109,5 +174,18 @@ export declare function createSnapshot(
 export declare function validateSnapshot(snapshot: Snapshot | SnapshotCase[]): { ok: boolean; errors: string[] };
 export declare function compareOutputs(snapshot: Snapshot | SnapshotCase[], candidates: Candidates, options?: { threshold?: number }): RegressionResult;
 export declare const runRegression: typeof compareOutputs;
+/**
+ * Score several candidate runs of the same snapshot and classify each
+ * assertion as stable-pass, stable-fail, or flaky. `ok` requires the mean
+ * score to reach the threshold and, when set, the flaky count to stay
+ * within maxFlakyAssertions.
+ */
+export declare function compareRepeated(
+  snapshot: Snapshot | SnapshotCase[],
+  runs: Candidates[],
+  options?: { threshold?: number; maxFlakyAssertions?: number },
+): RepeatedResult;
 export declare function formatReport(result: RegressionResult): string;
 export declare function formatMarkdown(result: RegressionResult): string;
+export declare function formatRepeatReport(result: RepeatedResult): string;
+export declare function formatRepeatMarkdown(result: RepeatedResult): string;

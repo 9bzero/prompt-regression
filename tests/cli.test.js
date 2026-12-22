@@ -66,3 +66,37 @@ test('CLI usage and file errors exit 2', () => {
   assert.equal(run([ex('snapshot.json'), ex('candidate.json'), '--threshold', '2']).status, 2);
   assert.equal(run(['--help']).status, 0);
 });
+
+test('CLI --repeat scores several runs and reports flaky assertions', () => {
+  const r = run([ex('snapshot.json'), ex('candidate.json'), '--repeat', ex('candidate-run2.json')]);
+  assert.equal(r.status, 1); // mean 0.7778 < snapshot threshold 0.8
+  assert.match(r.stdout, /~ order-json — mean score 0\.8333/);
+  assert.match(r.stdout, /\[json-path\] flaky: passed 1\/2 runs/);
+  assert.match(r.stdout, /FAIL — mean score 0\.7778 vs threshold 0\.8 over 2 runs/);
+  assert.match(r.stdout, /3 flaky assertion\(s\) in 2 case\(s\)/);
+});
+
+test('CLI --max-flaky fails a passing mean when assertions are unstable', () => {
+  const args = [ex('snapshot.json'), ex('candidate.json'), '--repeat', ex('candidate-run2.json'), '--threshold', '0.7'];
+  assert.equal(run(args).status, 0);
+  const gated = run([...args, '--max-flaky', '0']);
+  assert.equal(gated.status, 1);
+  assert.match(gated.stdout, /exceed the limit of 0/);
+  assert.equal(run([...args, '--max-flaky', '3']).status, 0);
+});
+
+test('CLI --repeat supports --json and --markdown; misuse exits 2', () => {
+  const json = run([ex('snapshot.json'), ex('candidate.json'), '--repeat', ex('candidate-run2.json'), '--json']);
+  assert.equal(json.status, 1);
+  const parsed = JSON.parse(json.stdout);
+  assert.equal(parsed.summary.runs, 2);
+  assert.equal(parsed.summary.flakyAssertions, 3);
+  assert.equal(parsed.meanScore, 0.7778);
+  const md = run([ex('snapshot.json'), ex('candidate.json'), '--repeat', ex('candidate-run2.json'), '--markdown']);
+  assert.match(md.stdout, /## Prompt regression \(repeated runs\)/);
+  assert.match(md.stdout, /### Flaky assertions/);
+  assert.equal(run([ex('snapshot.json'), '--repeat', ex('candidate.json')]).status, 2);
+  assert.equal(run([ex('snapshot.json'), ex('candidate.json'), '--max-flaky', '0']).status, 2);
+  assert.equal(run([ex('snapshot.json'), ex('candidate.json'), '--repeat', ex('missing.json')]).status, 2);
+  assert.equal(run([ex('snapshot.json'), ex('candidate.json'), '--repeat', ex('candidate-run2.json'), '--max-flaky', '-1']).status, 2);
+});

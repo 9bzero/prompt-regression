@@ -16,13 +16,17 @@
 }</textarea><label for="candidate">Candidate outputs JSON (case id → output)</label><textarea id="candidate" dir="auto">{
   "greeting-ar": "اهلا وسهلا بك يا سلطان، كيف اقدر اساعدك اليوم؟",
   "order-json": "{\"id\": 42, \"status\": \"pending\"}"
-}</textarea><label for="threshold">Fail threshold (0–1, blank = snapshot value)</label><input id="threshold" type="number" min="0" max="1" step="0.05" placeholder="0.8"><br><button id="run">Run regression</button><pre id="out">Loading…</pre><p><a href="https://github.com/9bzero/prompt-regression">Source, CLI, examples, and documentation</a></p><script>setTimeout(()=>{const o=document.querySelector('#out');if(o&&o.textContent==='Loading…')o.textContent='Could not load the library from the CDN. Check your connection and reload, or run it locally from the repository.'},8000)</script><script type="module">
-import { compareOutputs, formatReport } from 'https://cdn.jsdelivr.net/gh/9bzero/prompt-regression@main/src/index.js';
-const snapshot=document.querySelector('#snapshot'), candidate=document.querySelector('#candidate'), threshold=document.querySelector('#threshold'), out=document.querySelector('#out');
+}</textarea><label for="extra-runs">Additional runs (optional JSON array of candidate maps — enables flaky detection)</label><textarea id="extra-runs" dir="auto" style="min-height:80px" placeholder='[{ "greeting-ar": "مرحبا", "order-json": "{\"id\": 42, \"status\": \"shipped\"}" }]'></textarea><label for="threshold">Fail threshold (0–1, blank = snapshot value)</label><input id="threshold" type="number" min="0" max="1" step="0.05" placeholder="0.8"><br><button id="run">Run regression</button><pre id="out">Loading…</pre><p><a href="https://github.com/9bzero/prompt-regression">Source, CLI, examples, and documentation</a></p><script>setTimeout(()=>{const o=document.querySelector('#out');if(o&&o.textContent==='Loading…')o.textContent='Could not load the library from the CDN. Check your connection and reload, or run it locally from the repository.'},8000)</script><script type="module">
+import { compareOutputs, compareRepeated, formatRepeatReport, formatReport } from 'https://cdn.jsdelivr.net/gh/9bzero/prompt-regression@main/src/index.js';
+const snapshot=document.querySelector('#snapshot'), candidate=document.querySelector('#candidate'), extraRuns=document.querySelector('#extra-runs'), threshold=document.querySelector('#threshold'), out=document.querySelector('#out');
 function run(){ try{
   const opts = threshold.value === '' ? {} : { threshold: Number(threshold.value) };
-  const result = compareOutputs(JSON.parse(snapshot.value), JSON.parse(candidate.value), opts);
-  out.textContent = formatReport(result) + '\n\n' + JSON.stringify(result, null, 2);
+  const extra = extraRuns.value.trim() === '' ? [] : JSON.parse(extraRuns.value);
+  if (!Array.isArray(extra)) throw new Error('Additional runs must be a JSON array of candidate maps');
+  const result = extra.length
+    ? compareRepeated(JSON.parse(snapshot.value), [JSON.parse(candidate.value), ...extra], opts)
+    : compareOutputs(JSON.parse(snapshot.value), JSON.parse(candidate.value), opts);
+  out.textContent = (extra.length ? formatRepeatReport(result) : formatReport(result)) + '\n\n' + JSON.stringify(result, null, 2);
 }catch(e){ out.textContent = e.message } }
 document.querySelector('#run').addEventListener('click',run); run();
 </script></body></html>

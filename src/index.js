@@ -413,6 +413,117 @@ export function compareOutputs(snapshot, candidates, options = {}) {
 /** Alias that reads better in test suites. */
 export const runRegression = compareOutputs;
 
+/**
+ * Score the same snapshot over several candidate runs — the shape you get
+ * when a non-deterministic model is sampled repeatedly (temperature > 0,
+ * retries, a canary fleet) and a single run would hide instability.
+ * `runs` is a non-empty array whose entries each take any candidate shape
+ * compareOutputs accepts. Options: { threshold, maxFlakyAssertions }.
+ *
+ * Every assertion is classified across runs as "stable-pass" (passed
+ * every run), "stable-fail" (passed none), or "flaky" (passed some).
+ * The result is ok when the mean score reaches the threshold and, when
+ * maxFlakyAssertions is given, the flaky count stays within it — so a
+ * suite can pass on average yet still fail CI for being unstable.
+ * A case missing from a run counts as failing that run, as in
+ * compareOutputs. Returns { ok, score/meanScore, minScore, maxScore,
+ * scoreStdDev, threshold, maxFlakyAssertions, summary, runs, cases }.
+ */
+export function compareRepeated(snapshot, runs, options = {}) {
+  if (!Array.isArray(runs) || runs.length === 0) {
+    throw new TypeError('compareRepeated needs a non-empty array of candidate runs');
+  }
+  const maxFlaky = options.maxFlakyAssertions;
+  if (maxFlaky !== undefined && !(Number.isInteger(maxFlaky) && maxFlaky >= 0)) {
+    throw new TypeError(`maxFlakyAssertions must be a non-negative integer, got ${maxFlaky}`);
+  }
+  const results = runs.map((run) =>
+    compareOutputs(snapshot, run, options.threshold === undefined ? {} : { threshold: options.threshold }));
+  const threshold = results[0].threshold;
+  // Recompute exact scores from assertion weights so means are not skewed
+  // by the per-run rounding compareOutputs applies for display.
+  const exactScore = (cases) => {
+    let total = 0, passed = 0;
+    for (const c of cases) for (const a of c.assertions) {
+      total += a.weight;
+      if (a.pass) passed += a.weight;
+    }
+    return total ? passed / total : 0;
+  };
+  const scores = results.map((r) => exactScore(r.cases));
+  const meanScore = round4(scores.reduce((s, n) => s + n, 0) / scores.length);
+  const scoreStdDev = round4(Math.sqrt(
+    scores.reduce((s, n) => s + (n - meanScore) ** 2, 0) / scores.length));
+
+  const cases = results[0].cases.map((first, caseIndex) => {
+    const perRun = results.map((r) => r.cases[caseIndex]);
+    const assertions = first.assertions.map((a, assertionIndex) => {
+      const passes = perRun.filter((c) => c.assertions[assertionIndex].pass).length;
+      return {
+        index: assertionIndex,
+        ...(a.id !== undefined ? { id: a.id } : {}),
+        type: a.type,
+        weight: a.weight,
+        runs: runs.length,
+        passes,
+        failures: runs.length - passes,
+        passRate: round4(passes / runs.length),
+        status: passes === runs.length ? 'stable-pass' : passes === 0 ? 'stable-fail' : 'flaky',
+      };
+    });
+    const caseScores = perRun.map((c) => exactScore([c]));
+    const passedRuns = perRun.filter((c) => c.ok).length;
+    return {
+      id: first.id,
+      ...(first.prompt !== undefined ? { prompt: first.prompt } : {}),
+      runs: runs.length,
+      passedRuns,
+      passRate: round4(passedRuns / runs.length),
+      meanScore: round4(caseScores.reduce((s, n) => s + n, 0) / caseScores.length),
+      minScore: round4(Math.min(...caseScores)),
+      maxScore: round4(Math.max(...caseScores)),
+      flaky: assertions.some((a) => a.status === 'flaky'),
+      flakyAssertions: assertions.filter((a) => a.status === 'flaky').length,
+      assertions,
+    };
+  });
+
+  const allAssertions = cases.flatMap((c) => c.assertions);
+  const flakyAssertions = allAssertions.filter((a) => a.status === 'flaky').length;
+  const union = (pick) => [...new Set(results.flatMap((r) => pick(r.summary)))];
+  return {
+    ok: meanScore >= threshold && (maxFlaky === undefined || flakyAssertions <= maxFlaky),
+    score: meanScore,
+    meanScore,
+    minScore: round4(Math.min(...scores)),
+    maxScore: round4(Math.max(...scores)),
+    scoreStdDev,
+    threshold,
+    maxFlakyAssertions: maxFlaky ?? null,
+    summary: {
+      runs: runs.length,
+      cases: cases.length,
+      assertions: allAssertions.length,
+      stablePassAssertions: allAssertions.filter((a) => a.status === 'stable-pass').length,
+      stableFailAssertions: allAssertions.filter((a) => a.status === 'stable-fail').length,
+      flakyAssertions,
+      flakyCases: cases.filter((c) => c.flaky).length,
+      missingCandidates: union((s) => s.missingCandidates),
+      extraCandidates: union((s) => s.extraCandidates),
+    },
+    runs: results.map((r, i) => ({
+      run: i + 1,
+      ok: r.ok,
+      score: r.score,
+      passedCases: r.summary.passedCases,
+      failedCases: r.summary.failedCases,
+      passedAssertions: r.summary.passedAssertions,
+      failedAssertions: r.summary.failedAssertions,
+    })),
+    cases,
+  };
+}
+
 export function formatReport(result) {
   const lines = [];
   for (const c of result.cases) {
@@ -453,6 +564,56 @@ export function formatMarkdown(result) {
     }
   }
   if (s.missingCandidates.length) lines.push('', `Missing candidate outputs: ${s.missingCandidates.join(', ')}`);
+  if (s.extraCandidates.length) lines.push('', `Extra candidate outputs (ignored): ${s.extraCandidates.join(', ')}`);
+  return lines.join('\n');
+}
+
+export function formatRepeatReport(result) {
+  const lines = [];
+  for (const c of result.cases) {
+    const icon = c.flaky ? '~' : c.passRate === 1 ? '✓' : '✗';
+    lines.push(`${icon} ${c.id} — mean score ${c.meanScore} (min ${c.minScore}, max ${c.maxScore}), passed ${c.passedRuns}/${c.runs} runs`);
+    for (const a of c.assertions) {
+      if (a.status === 'flaky') {
+        lines.push(`    ~ [${a.type}] flaky: passed ${a.passes}/${a.runs} runs (pass rate ${a.passRate})`);
+      } else if (a.status === 'stable-fail') {
+        lines.push(`    ✗ [${a.type}] failed all ${a.runs} runs`);
+      }
+    }
+  }
+  const s = result.summary;
+  lines.push(`${result.ok ? 'PASS' : 'FAIL'} — mean score ${result.meanScore} vs threshold ${result.threshold} over ${s.runs} runs (min ${result.minScore}, max ${result.maxScore}, stddev ${result.scoreStdDev}); ${s.flakyAssertions} flaky assertion(s) in ${s.flakyCases} case(s), ${s.stableFailAssertions} stable failure(s).`);
+  if (result.maxFlakyAssertions !== null && s.flakyAssertions > result.maxFlakyAssertions) {
+    lines.push(`Flaky assertions ${s.flakyAssertions} exceed the limit of ${result.maxFlakyAssertions}.`);
+  }
+  if (s.missingCandidates.length) lines.push(`Missing candidate outputs in at least one run: ${s.missingCandidates.join(', ')}`);
+  if (s.extraCandidates.length) lines.push(`Extra candidate outputs (ignored): ${s.extraCandidates.join(', ')}`);
+  return lines.join('\n');
+}
+
+export function formatRepeatMarkdown(result) {
+  const s = result.summary;
+  const lines = [
+    `## Prompt regression (repeated runs): ${result.ok ? '✅ PASS' : '❌ FAIL'}`,
+    '',
+    `Mean score **${result.meanScore}** (threshold ${result.threshold}) over ${s.runs} runs · min ${result.minScore} · max ${result.maxScore} · stddev ${result.scoreStdDev} · ${s.flakyAssertions} flaky assertion(s)`,
+    '',
+    '| Case | Mean | Min | Max | Runs passed | Flaky assertions |',
+    '|---|---|---|---|---|---|',
+    ...result.cases.map((c) => `| ${c.id} | ${c.meanScore} | ${c.minScore} | ${c.maxScore} | ${c.passedRuns}/${c.runs} | ${c.flakyAssertions} |`),
+  ];
+  const flaky = result.cases.flatMap((c) =>
+    c.assertions.filter((a) => a.status === 'flaky')
+      .map((a) => `- **${c.id}** [${a.type}] passed ${a.passes}/${a.runs} runs (pass rate ${a.passRate})`));
+  if (flaky.length) lines.push('', '### Flaky assertions', '', ...flaky);
+  const stableFail = result.cases.flatMap((c) =>
+    c.assertions.filter((a) => a.status === 'stable-fail')
+      .map((a) => `- **${c.id}** [${a.type}] failed all ${a.runs} runs`));
+  if (stableFail.length) lines.push('', '### Stable failures', '', ...stableFail);
+  if (result.maxFlakyAssertions !== null && s.flakyAssertions > result.maxFlakyAssertions) {
+    lines.push('', `Flaky assertions ${s.flakyAssertions} exceed the limit of ${result.maxFlakyAssertions}.`);
+  }
+  if (s.missingCandidates.length) lines.push('', `Missing candidate outputs in at least one run: ${s.missingCandidates.join(', ')}`);
   if (s.extraCandidates.length) lines.push('', `Extra candidate outputs (ignored): ${s.extraCandidates.join(', ')}`);
   return lines.join('\n');
 }

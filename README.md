@@ -115,11 +115,41 @@ work, as does a bare string for a one-case snapshot. A missing candidate
 fails its case and is named in the report; extra candidates are reported
 and ignored.
 
+## Repeated runs and flaky assertions
+
+A single run hides instability when the model is non-deterministic
+(temperature > 0, retries, a canary fleet). Score several runs of the
+same snapshot and every assertion is classified across runs as
+**stable-pass** (passed every run), **stable-fail** (passed none), or
+**flaky** (passed some), with its pass rate:
+
+```bash
+node src/cli.js examples/snapshot.json examples/candidate.json --repeat examples/candidate-run2.json
+```
+
+```text
+✓ greeting-ar — mean score 1 (min 1, max 1), passed 2/2 runs
+~ order-json — mean score 0.8333 (min 0.6667, max 1), passed 1/2 runs
+    ~ [json-path] flaky: passed 1/2 runs (pass rate 0.5)
+~ refund-policy — mean score 0.5 (min 0, max 1), passed 1/2 runs
+    ~ [exact] flaky: passed 1/2 runs (pass rate 0.5)
+    ~ [regex] flaky: passed 1/2 runs (pass rate 0.5)
+FAIL — mean score 0.7778 vs threshold 0.8 over 2 runs (min 0.5556, max 1, stddev 0.2222); 3 flaky assertion(s) in 2 case(s), 0 stable failure(s).
+```
+
+The gate is the **mean** score against the threshold. Add
+`--max-flaky <n>` to also fail when more than `n` assertions are flaky,
+so a suite that passes on average can still fail CI for being unstable
+(`--max-flaky 0` means no instability tolerated). `--repeat` is
+repeatable — one flag per extra run — and works with `--json` and
+`--markdown`. A case missing from a run counts as failing that run.
+
 ## CLI
 
 ```text
 prompt-regression <snapshot.json> <candidate.json> [options]
 prompt-regression <snapshot.json> --output "<text>"     (one-case snapshot)
+prompt-regression <snapshot.json> <candidate.json> --repeat <run2.json> [--max-flaky <n>]
 cat candidate.json | prompt-regression <snapshot.json>
 prompt-regression init <baseline.json> [--type …] [--threshold <0-1>]
 
@@ -127,6 +157,9 @@ prompt-regression init <baseline.json> [--type …] [--threshold <0-1>]
   --markdown           Markdown report, ready to paste into a PR comment
   --format <fmt>       text (default) | json | markdown
   --threshold <0-1>    fail below this weighted score
+  --repeat <file>      add another candidate run (repeatable); report
+                       mean/min/max score and flaky assertions
+  --max-flaky <n>      with --repeat, fail above n flaky assertions
 ```
 
 Exit codes: **0** score ≥ threshold · **1** below threshold · **2**
@@ -154,6 +187,11 @@ const result = compareOutputs(snapshot, { greeting: 'اهلا وسهلا بك ي
 if (!result.ok) console.error(result.score, result.cases[0].assertions);
 ```
 
+`compareRepeated(snapshot, runs, { threshold, maxFlakyAssertions })`
+scores several runs at once and returns per-assertion stability
+(`stable-pass` / `stable-fail` / `flaky`, pass rates), per-case and
+overall mean/min/max scores, and the score standard deviation;
+`formatRepeatReport` and `formatRepeatMarkdown` render it.
 `evaluateAssertion`, `validateSnapshot`, `diffSummary`, `getJsonPath`,
 `formatReport`, and `formatMarkdown` are also exported, with TypeScript
 declarations included.
@@ -173,6 +211,10 @@ declarations included.
 - **JSON-path is a safe subset** (`$.key`, `[index]`, `['key']`) — no
   wildcards, filters, or recursion, so a snapshot can't smuggle in a query
   language.
+- **Flaky means unstable, not wrong.** A flaky assertion passed some
+  runs and failed others; whether that is a prompt problem, a sampling
+  setting, or an over-tight assertion is still your call. More runs make
+  the pass rates meaningful — two runs can only say 0, 0.5, or 1.
 - **Regexes are yours.** A catastrophic-backtracking pattern in a snapshot
   will run against candidate outputs locally; treat snapshot files like
   code you review, because they are.

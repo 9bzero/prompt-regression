@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  compareOutputs, createSnapshot, diffSummary, evaluateAssertion,
-  formatMarkdown, formatReport, getJsonPath, normalizeArabic, validateSnapshot,
+  compareOutputs, compareRepeated, createSnapshot, diffSummary, evaluateAssertion,
+  formatMarkdown, formatRepeatMarkdown, formatRepeatReport, formatReport,
+  getJsonPath, normalizeArabic, validateSnapshot,
 } from '../src/index.js';
 
 const snapshot = {
@@ -188,4 +189,79 @@ test('formatReport and formatMarkdown summarize pass and failures', () => {
 test('aliases resolve to canonical types', () => {
   assert.equal(evaluateAssertion({ type: 'equals', value: 'x' }, 'x').type, 'exact');
   assert.equal(evaluateAssertion({ type: 'arabic', value: 'مرحبا' }, 'مَرْحَبًا').pass, true);
+});
+
+test('compareRepeated classifies assertions as stable-pass, stable-fail, or flaky', () => {
+  const snap = { threshold: 0.5, cases: [
+    { id: 'a', assertions: [
+      { type: 'contains', value: 'sometimes' },
+      { type: 'contains', value: 'always' },
+      { type: 'contains', value: 'never' },
+    ] },
+    { id: 'b', assertions: [{ type: 'exact', value: 'done' }] },
+  ] };
+  const r = compareRepeated(snap, [
+    { a: 'sometimes always', b: 'done' },
+    { a: 'always', b: 'done' },
+    { a: 'sometimes always', b: 'done' },
+  ]);
+  assert.deepEqual(r.cases[0].assertions.map((a) => a.status), ['flaky', 'stable-pass', 'stable-fail']);
+  assert.equal(r.cases[0].assertions[0].passes, 2);
+  assert.equal(r.cases[0].assertions[0].passRate, 0.6667);
+  assert.equal(r.cases[0].flaky, true);
+  assert.equal(r.cases[1].flaky, false);
+  assert.equal(r.cases[1].passRate, 1);
+  assert.equal(r.summary.flakyAssertions, 1);
+  assert.equal(r.summary.stableFailAssertions, 1);
+  assert.equal(r.summary.flakyCases, 1);
+  assert.equal(r.runs.length, 3);
+  assert.ok(r.minScore < r.meanScore && r.meanScore < r.maxScore);
+  assert.ok(r.scoreStdDev > 0);
+});
+
+test('compareRepeated gates on mean score and optionally on flaky count', () => {
+  const snap = { cases: [{ id: 'a', assertions: [{ type: 'contains', value: 'yes' }] }] };
+  const runs = [{ a: 'yes' }, { a: 'no' }, { a: 'yes' }, { a: 'yes' }];
+  // Mean 0.75 passes a 0.7 threshold, but one assertion is flaky.
+  assert.equal(compareRepeated(snap, runs, { threshold: 0.7 }).ok, true);
+  assert.equal(compareRepeated(snap, runs, { threshold: 0.7, maxFlakyAssertions: 0 }).ok, false);
+  assert.equal(compareRepeated(snap, runs, { threshold: 0.7, maxFlakyAssertions: 1 }).ok, true);
+  assert.equal(compareRepeated(snap, runs, { threshold: 0.8 }).ok, false);
+  // Identical runs are never flaky.
+  const stable = compareRepeated(snap, [{ a: 'yes' }, { a: 'yes' }]);
+  assert.equal(stable.ok, true);
+  assert.equal(stable.scoreStdDev, 0);
+  assert.equal(stable.summary.flakyAssertions, 0);
+});
+
+test('compareRepeated counts a missing candidate as failing that run and validates input', () => {
+  const snap = { cases: [
+    { id: 'a', assertions: [{ type: 'exact', value: 'x' }] },
+    { id: 'b', assertions: [{ type: 'exact', value: 'y' }] },
+  ] };
+  const r = compareRepeated(snap, [{ a: 'x', b: 'y' }, { a: 'x' }], { threshold: 0 });
+  assert.deepEqual(r.summary.missingCandidates, ['b']);
+  assert.equal(r.cases[1].assertions[0].status, 'flaky');
+  assert.throws(() => compareRepeated(snap, []), /non-empty array/);
+  assert.throws(() => compareRepeated(snap, 'nope'), /non-empty array/);
+  assert.throws(() => compareRepeated(snap, [{ a: 'x' }], { maxFlakyAssertions: -1 }), /non-negative integer/);
+  assert.throws(() => compareRepeated(snap, [{ a: 'x' }], { maxFlakyAssertions: 0.5 }), /non-negative integer/);
+});
+
+test('formatRepeatReport and formatRepeatMarkdown name flaky assertions', () => {
+  const snap = { threshold: 0.7, cases: [{ id: 'a', assertions: [
+    { type: 'contains', value: 'yes' },
+    { type: 'contains', value: 'never' },
+  ] }] };
+  const r = compareRepeated(snap, [{ a: 'yes' }, { a: 'no' }], { maxFlakyAssertions: 0 });
+  const text = formatRepeatReport(r);
+  assert.match(text, /~ a — mean score 0\.25/);
+  assert.match(text, /\[contains\] flaky: passed 1\/2 runs/);
+  assert.match(text, /\[contains\] failed all 2 runs/);
+  assert.match(text, /FAIL — mean score 0\.25 vs threshold 0\.7 over 2 runs/);
+  assert.match(text, /exceed the limit of 0/);
+  const md = formatRepeatMarkdown(r);
+  assert.match(md, /## Prompt regression \(repeated runs\): ❌ FAIL/);
+  assert.match(md, /### Flaky assertions/);
+  assert.match(md, /### Stable failures/);
 });

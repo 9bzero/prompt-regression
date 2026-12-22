@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
-import { compareOutputs, createSnapshot, formatMarkdown, formatReport } from './index.js';
+import { compareOutputs, compareRepeated, createSnapshot, formatMarkdown, formatRepeatMarkdown, formatRepeatReport, formatReport } from './index.js';
 
 const HELP = `prompt-regression — score candidate LLM outputs against a prompt snapshot (local, no API key)
 
@@ -9,6 +9,7 @@ Usage:
   prompt-regression <snapshot.json> --output "<text>" [options]   (one-case snapshot)
   prompt-regression <snapshot.json> --output-file <file> [options]
   cat candidate.json | prompt-regression <snapshot.json> [options]
+  prompt-regression <snapshot.json> <candidate.json> --repeat <candidate.json> [...]
   prompt-regression init <baseline.json> [--type exact|contains|arabic-normalized]
                                          [--threshold <0-1>] [--name <name>]
 
@@ -16,6 +17,11 @@ Usage:
   JSON on stdout; redirect it to a file and commit it.
 
 Options:
+  --repeat <file>      add another candidate run (repeatable): score every
+                       run, report mean/min/max score and which assertions
+                       are flaky (pass some runs, fail others)
+  --max-flaky <n>      with --repeat, fail when more than n assertions are
+                       flaky, even if the mean score passes
   --json               print the full result as JSON
   --markdown           print a Markdown report (for PR comments)
   --format <fmt>       text (default) | json | markdown
@@ -63,7 +69,8 @@ if (args[0] === 'init') {
 }
 
 const positional = [];
-let format = 'text', threshold, outputText, outputFile;
+let format = 'text', threshold, outputText, outputFile, maxFlaky;
+const repeatFiles = [];
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (a === '--help' || a === '-h') { console.log(HELP); process.exit(0); }
@@ -76,6 +83,11 @@ for (let i = 0; i < args.length; i++) {
   else if (a === '--threshold') {
     threshold = Number(args[++i]);
     if (!(threshold >= 0 && threshold <= 1)) fail('--threshold needs a number between 0 and 1');
+  }
+  else if (a === '--repeat') { const f = args[++i]; if (!f) fail('--repeat needs a candidate file'); repeatFiles.push(f); }
+  else if (a === '--max-flaky') {
+    maxFlaky = Number(args[++i]);
+    if (!(Number.isInteger(maxFlaky) && maxFlaky >= 0)) fail('--max-flaky needs a non-negative integer');
   }
   else if (a === '--output') { outputText = args[++i]; if (outputText === undefined) fail('--output needs a value'); }
   else if (a === '--output-file') { outputFile = args[++i]; if (!outputFile) fail('--output-file needs a value'); }
@@ -100,10 +112,23 @@ else if (!process.stdin.isTTY) {
 
 let result;
 try {
-  result = compareOutputs(snapshot, candidates, threshold === undefined ? {} : { threshold });
+  if (repeatFiles.length) {
+    if (!positional[1] || outputText !== undefined || outputFile) {
+      fail('--repeat needs a candidate file as the first run: prompt-regression <snapshot.json> <candidate.json> --repeat <candidate.json>');
+    }
+    const runs = [candidates, ...repeatFiles.map((f) => readJson(f, 'candidate'))];
+    result = compareRepeated(snapshot, runs, {
+      ...(threshold === undefined ? {} : { threshold }),
+      ...(maxFlaky === undefined ? {} : { maxFlakyAssertions: maxFlaky }),
+    });
+  } else {
+    if (maxFlaky !== undefined) fail('--max-flaky only applies with --repeat');
+    result = compareOutputs(snapshot, candidates, threshold === undefined ? {} : { threshold });
+  }
 } catch (e) { fail(e.message); }
 
 console.log(format === 'json' ? JSON.stringify(result, null, 2)
-  : format === 'markdown' ? formatMarkdown(result)
+  : format === 'markdown' ? (repeatFiles.length ? formatRepeatMarkdown(result) : formatMarkdown(result))
+  : repeatFiles.length ? formatRepeatReport(result)
   : formatReport(result));
 process.exit(result.ok ? 0 : 1);

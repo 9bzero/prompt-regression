@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Repeated-run scoring for non-deterministic models: `compareRepeated`
+  (plus `formatRepeatReport`/`formatRepeatMarkdown`) scores several
+  candidate runs of one snapshot, classifies every assertion as
+  stable-pass, stable-fail, or flaky with its pass rate, and reports
+  mean/min/max score and score standard deviation. The gate is the mean
+  score against the threshold, with an optional `maxFlakyAssertions`
+  limit so a suite that passes on average can still fail for being
+  unstable. CLI: `--repeat <file>` (repeatable) and `--max-flaky <n>`,
+  working with text, `--json`, and `--markdown` output; the playground
+  accepts additional runs too. New example: `examples/candidate-run2.json`.
+
 ## 0.1.0
 
 - Initial release: `compareOutputs`/`runRegression`, `createSnapshot`, `evaluateAssertion`, `validateSnapshot`, `normalizeArabic`, `diffSummary`, `getJsonPath`, and a CI-friendly CLI.
