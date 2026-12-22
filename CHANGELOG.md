@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- Playground no longer depends on a CDN copy of `@main` (which can lag
+  behind new exports and break the module import): it loads the synced
+  local copy in `docs/prompt-regression.js` first, with the CDN only as a
+  fallback. A test keeps the copy identical to `src/index.js`.
+
 ### Added
 
 - Repeated-run scoring for non-deterministic models: `compareRepeated`

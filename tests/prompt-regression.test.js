@@ -265,3 +265,12 @@ test('formatRepeatReport and formatRepeatMarkdown name flaky assertions', () => 
   assert.match(md, /### Flaky assertions/);
   assert.match(md, /### Stable failures/);
 });
+
+test('playground ships a synced local copy of the library (no CDN dependency)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/index.js', import.meta.url), 'utf8');
+  const docsCopy = readFileSync(new URL('../docs/prompt-regression.js', import.meta.url), 'utf8');
+  assert.equal(docsCopy, src, 'docs/prompt-regression.js must match src/index.js — copy it over after editing the library');
+  const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  assert.match(page, /import\('\.\/prompt-regression\.js'\)/);
+});
