@@ -6,7 +6,7 @@
   "bugs": {
     "url": "https://github.com/9bzero/prompt-regression/issues"
   },
-  "description": "Zero-dependency local regression checks for LLM prompts: snapshot a prompt with expected-output assertions (exact, contains, regex, JSON-path, Arabic-normalized), score candidate outputs, and fail CI below a threshold. No API keys, no network.",
+  "description": "Did your prompt change break the output? Zero-dependency local regression checks for LLM prompts: snapshot assertions (exact, contains-all/any, regex, JSON-path, numeric tolerance, Arabic-normalized), score candidate outputs, fail CI below a threshold. No API keys, no network.",
   "engines": {
     "node": ">=18"
   },
@@ -23,9 +23,11 @@
     "README.md",
     "LICENSE",
     "CHANGELOG.md",
-    "examples"
+    "examples",
+    "benchmark",
+    "docs"
   ],
-  "homepage": "https://github.com/9bzero/prompt-regression#readme",
+  "homepage": "https://9bzero.github.io/prompt-regression/",
   "keywords": [
     "prompt",
     "llm",
@@ -50,10 +52,12 @@
     "url": "git+https://github.com/9bzero/prompt-regression.git"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "benchmark": "node benchmark/run.mjs",
+    "sync:playground": "cp src/index.js docs/prompt-regression.js"
   },
   "sideEffects": false,
   "type": "module",
   "types": "./src/index.d.ts",
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

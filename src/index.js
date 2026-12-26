@@ -6,7 +6,7 @@
 // tells you what broke. It is not a semantic judge — an assertion either
 // matches deterministically or it does not.
 
-export const ASSERTION_TYPES = ['exact', 'contains', 'not-contains', 'regex', 'json-path', 'arabic-normalized'];
+export const ASSERTION_TYPES = ['exact', 'contains', 'not-contains', 'contains-all', 'contains-any', 'starts-with', 'ends-with', 'not-regex', 'regex', 'json-path', 'number-close', 'arabic-normalized'];
 
 const TYPE_ALIASES = {
   equals: 'exact',
@@ -16,6 +16,13 @@ const TYPE_ALIASES = {
   'not-contains': 'not-contains',
   excludes: 'not-contains',
   regexp: 'regex',
+  'not-pattern': 'not-regex',
+  containsall: 'contains-all',
+  containsany: 'contains-any',
+  startswith: 'starts-with',
+  endswith: 'ends-with',
+  numeric: 'number-close',
+  'close-to': 'number-close',
   pattern: 'regex',
   jsonpath: 'json-path',
   'json_path': 'json-path',
@@ -150,13 +157,59 @@ export function evaluateAssertion(assertion, output) {
         : (type === 'contains' ? `Output does not contain ${preview(needle)}.` : `Output must not contain ${preview(needle)}, but it does.`),
       { expected: assertion.value });
   }
-  if (type === 'regex') {
+  if (type === 'contains-all' || type === 'contains-any') {
+    if (!Array.isArray(assertion.value) || assertion.value.length === 0) {
+      throw new TypeError(`${type} assertion needs a non-empty array value`);
+    }
+    const haystack = fold(text, assertion);
+    const needles = assertion.value.map((v) => fold(v, assertion));
+    if (needles.some((n) => !n)) throw new TypeError(`${type} values must be non-empty`);
+    const missing = needles.filter((n) => !haystack.includes(n));
+    const pass = type === 'contains-all' ? missing.length === 0 : missing.length < needles.length;
+    return done(pass,
+      pass
+        ? `Output contains ${type === 'contains-all' ? 'all' : 'at least one'} of ${preview(needles)}.`
+        : `Output is missing ${preview(missing)} (needed ${type === 'contains-all' ? 'all' : 'at least one'} of ${preview(needles)}).`,
+      { expected: assertion.value, ...(missing.length ? { missing } : {}) });
+  }
+  if (type === 'starts-with' || type === 'ends-with') {
+    const needle = fold(assertion.value, assertion);
+    if (!needle) throw new TypeError(`${type} assertion needs a non-empty value`);
+    const haystack = fold(text, assertion);
+    const pass = type === 'starts-with' ? haystack.startsWith(needle) : haystack.endsWith(needle);
+    return done(pass,
+      pass ? `Output ${type === 'starts-with' ? 'starts' : 'ends'} with ${preview(needle)}.`
+           : `Output does not ${type === 'starts-with' ? 'start' : 'end'} with ${preview(needle)}.`,
+      { expected: assertion.value });
+  }
+  if (type === 'number-close') {
+    const expected = Number(assertion.value);
+    if (!Number.isFinite(expected)) throw new TypeError('number-close assertion needs a numeric value');
+    const tolerance = assertion.tolerance ?? 0;
+    if (!Number.isFinite(tolerance) || tolerance < 0) throw new TypeError('number-close tolerance must be a non-negative number');
+    // First number in the output, Western or Arabic-Indic digits, optional
+    // sign, thousands separators, and decimal point/comma.
+    const normalized = text.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+      .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0));
+    const m = normalized.match(/-?\d[\d,\u066C]*(?:[.\u066B]\d+)?/);
+    if (!m) return done(false, `Output contains no number; expected ${expected} ± ${tolerance}.`, { expected });
+    const actual = Number(m[0].replace(/[,\u066C]/g, '').replace('\u066B', '.'));
+    const pass = Math.abs(actual - expected) <= tolerance;
+    return done(pass,
+      pass ? `Output number ${actual} is within ${tolerance} of ${expected}.`
+           : `Output number ${actual} is not within ${tolerance} of ${expected}.`,
+      { expected, actual });
+  }
+  if (type === 'regex' || type === 'not-regex') {
     let re;
     try { re = new RegExp(String(assertion.value ?? ''), assertion.flags ?? ''); }
     catch (e) { throw new TypeError(`Invalid regex in assertion: ${e.message}`); }
-    const pass = re.test(text);
+    const matched = re.test(text);
+    const pass = type === 'regex' ? matched : !matched;
     return done(pass,
-      pass ? `Output matches /${re.source}/${re.flags}.` : `Output does not match /${re.source}/${re.flags}.`,
+      pass
+        ? (type === 'regex' ? `Output matches /${re.source}/${re.flags}.` : `Output does not match forbidden /${re.source}/${re.flags}.`)
+        : (type === 'regex' ? `Output does not match /${re.source}/${re.flags}.` : `Output matches forbidden /${re.source}/${re.flags}.`),
       { expected: `/${re.source}/${re.flags}` });
   }
   if (type === 'json-path') {

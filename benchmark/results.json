@@ -1,0 +1,62 @@
+{
+  "cases": 106,
+  "truePositives": 60,
+  "trueNegatives": 46,
+  "falsePositives": 0,
+  "falseNegatives": 0,
+  "accuracy": 1,
+  "precision": 1,
+  "recall": 1,
+  "f1": 1,
+  "byCategory": {
+    "exact": {
+      "cases": 5,
+      "correct": 5
+    },
+    "contains": {
+      "cases": 4,
+      "correct": 4
+    },
+    "not-contains": {
+      "cases": 4,
+      "correct": 4
+    },
+    "contains-all": {
+      "cases": 11,
+      "correct": 11
+    },
+    "contains-any": {
+      "cases": 4,
+      "correct": 4
+    },
+    "starts-with": {
+      "cases": 2,
+      "correct": 2
+    },
+    "ends-with": {
+      "cases": 2,
+      "correct": 2
+    },
+    "regex": {
+      "cases": 3,
+      "correct": 3
+    },
+    "not-regex": {
+      "cases": 3,
+      "correct": 3
+    },
+    "json-path": {
+      "cases": 7,
+      "correct": 7
+    },
+    "number-close": {
+      "cases": 29,
+      "correct": 29
+    },
+    "arabic-normalized": {
+      "cases": 32,
+      "correct": 32
+    }
+  },
+  "misses": []
+}

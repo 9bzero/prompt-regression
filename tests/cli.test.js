@@ -45,7 +45,7 @@ test('CLI --threshold overrides the snapshot threshold', () => {
 
 test('CLI reads candidate JSON from stdin', () => {
   const r = run([ex('snapshot.json')], JSON.stringify({
-    'greeting-ar': 'اهلا وسهلا بك يا سلطان',
+    'greeting-ar': 'اهلا وسهلا بك يا سارة',
     'order-json': '{"id": 1, "status": "shipped", "items": [{"sku": "x"}]}',
     'refund-policy': 'Refunds are available within 30 days of purchase.',
   }));

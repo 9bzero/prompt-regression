@@ -4,20 +4,20 @@
       "assertions": [
         {
           "type": "arabic-normalized",
-          "value": "اهلا وسهلا بك يا سلطان"
+          "value": "اهلا وسهلا بك يا سارة"
         },
         {
           "type": "contains",
-          "value": "سلطان"
+          "value": "سارة"
         },
         {
           "type": "not-contains",
           "value": "TODO"
         }
       ],
-      "expected": "أهلاً وسهلاً بك يا سلطان، كيف أقدر أساعدك اليوم؟",
+      "expected": "أهلاً وسهلاً بك يا سارة، كيف أقدر أساعدك اليوم؟",
       "id": "greeting-ar",
-      "prompt": "اكتب تحية قصيرة لعميل اسمه سلطان"
+      "prompt": "اكتب تحية قصيرة لعميل اسمه سارة"
     },
     {
       "assertions": [

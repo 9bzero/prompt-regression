@@ -1,27 +1,41 @@
-# prompt-regression
+# Did your prompt change break the output?
 
 [![CI](https://github.com/9bzero/prompt-regression/actions/workflows/ci.yml/badge.svg)](https://github.com/9bzero/prompt-regression/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/9bzero/prompt-regression)](https://github.com/9bzero/prompt-regression/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node >=18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
 
-Snapshot a prompt **with the assertions its output must keep satisfying**,
-then score candidate outputs against them — after a model upgrade, a prompt
+**Snapshot a prompt with the assertions its output must keep satisfying,
+then score new outputs against them** — after a model upgrade, a prompt
 tweak, or a temperature change — and fail CI when the weighted score drops
 below your threshold.
 
-Zero dependencies, Node ≥ 18, **no API key and no network**. It never calls
-a model: you bring the outputs (from any provider, a fixture, or a log), it
-tells you deterministically what broke. That makes it a regression gate, not
-a semantic judge — see [honest limits](#honest-limits).
+- **No model calls:** you bring the outputs (any provider, a fixture, a
+  log); scoring is deterministic, local, zero-dependency, no API key.
+- **Arabic-aware:** an `arabic-normalized` assertion so vocalisation,
+  hamza seating, ة/ه, and Arabic-Indic digits don't cause false alarms.
+- **Flakiness, measured:** score repeated runs and see which assertions
+  are stable-pass, stable-fail, or flaky, with pass rates.
+- **Honest scope:** a regression gate, not a semantic judge — see
+  [honest limits](#honest-limits).
+
+**[Try it in your browser](https://9bzero.github.io/prompt-regression/)** —
+the same library runs in your page; nothing is uploaded.
+
+## 10-second demo
 
 ```bash
+git clone https://github.com/9bzero/prompt-regression.git
+cd prompt-regression
 node src/cli.js examples/snapshot.json examples/candidate.json           # exits 0
 node src/cli.js examples/snapshot.json examples/candidate-regressed.json # exits 1, prints why
 ```
 
+Requires Node.js 18+. The npm name is reserved in `package.json`, but
+until it is published, clone-and-run is the supported install path.
+
 ```text
 $ prompt-regression examples/snapshot.json examples/candidate-regressed.json
 ✗ greeting-ar — score 0.3333 (1/3 assertions)
-    ✗ [arabic-normalized] Arabic-normalized output does not contain "اهلا وسهلا بك يا سلطان" (normalized output: "مرحبا كيف اساعدك").
-    ✗ [contains] Output does not contain "سلطان".
+    ✗ [arabic-normalized] Arabic-normalized output does not contain "اهلا وسهلا بك يا ساره" (normalized output: "مرحبا كيف اساعدك").
+    ✗ [contains] Output does not contain "سارة".
     diff: 1 line(s) added, 1 removed, similarity 0.1667
 ✗ order-json — score 0.3333 (1/3 assertions)
     ✗ [json-path] Path $.status is "pending", expected "shipped".
@@ -33,9 +47,21 @@ $ prompt-regression examples/snapshot.json examples/candidate-regressed.json
 FAIL — score 0.2222 vs threshold 0.8; 0/3 cases, 2/8 assertions passed.
 ```
 
-## Try it in your browser
+## Evidence, not adjectives
 
-Open the [live playground](https://9bzero.github.io/prompt-regression/) — the same library code runs locally in your browser, with no API key and no data sent anywhere.
+| Check | Published result |
+| --- | ---: |
+| Benchmark cases | 106 labeled assertion cases |
+| Accuracy / precision / recall / F1 | 1.00 / 1.00 / 1.00 / 1.00 |
+| False positives / false negatives | 0 / 0 |
+| Assertion types | 12 |
+| Tests | 40 passing |
+| Dependencies | 0 |
+
+Reproduce it: `node benchmark/run.mjs`. The corpus is synthetic and
+published in [`benchmark/`](benchmark/), near-misses included, so treat
+this as regression evidence that the matchers behave as documented —
+not proof that an assertion suite captures output quality.
 
 ## Snapshot format
 
@@ -51,11 +77,11 @@ output (used for the diff summary), and its assertions:
   "cases": [
     {
       "id": "greeting-ar",
-      "prompt": "اكتب تحية قصيرة لعميل اسمه سلطان",
-      "expected": "أهلاً وسهلاً بك يا سلطان، كيف أقدر أساعدك اليوم؟",
+      "prompt": "اكتب تحية قصيرة لعميل اسمه سارة",
+      "expected": "أهلاً وسهلاً بك يا سارة، كيف أقدر أساعدك اليوم؟",
       "assertions": [
-        { "type": "arabic-normalized", "value": "اهلا وسهلا بك يا سلطان" },
-        { "type": "contains", "value": "سلطان" },
+        { "type": "arabic-normalized", "value": "اهلا وسهلا بك يا سارة" },
+        { "type": "contains", "value": "سارة" },
         { "type": "not-contains", "value": "TODO" }
       ]
     },
@@ -86,7 +112,10 @@ node src/cli.js init examples/baseline.json --threshold 0.9 > snapshot.json
 |---|---|---|
 | `exact` | Output equals `value` | Trims surrounding whitespace; `caseSensitive: false` and `trim: false` available |
 | `contains` / `not-contains` | Output contains / must not contain `value` | Same trim/case options |
-| `regex` | Output matches `value` | Optional `flags` (`i`, `m`, `s`, …) |
+| `contains-all` / `contains-any` | Output contains every / at least one of the strings in `value` (array) | Failures name the missing values |
+| `starts-with` / `ends-with` | Output starts / ends with `value` | Same trim/case options |
+| `regex` / `not-regex` | Output matches / must not match `value` | Optional `flags` (`i`, `m`, `s`, …) |
+| `number-close` | First number in the output is within `tolerance` of `value` | Western and Arabic-Indic digits, thousands separators, Arabic decimal mark; pins prices, windows, counts without pinning wording |
 | `json-path` | Value at `path` deep-equals `value`, or exists when `value` is omitted | `$.user.name`, `$.items[0].sku`, `$['weird key']`; no wildcards/filters. Non-JSON output fails the assertion, not the run |
 | `arabic-normalized` | Normalized output contains `value` (or equals it with `"mode": "exact"`) | Strips diacritics/tatweel, unifies أإآ→ا, ى→ي, ة→ه, ؤ→و, ئ→ي, Arabic-Indic digits→Western, drops punctuation |
 
@@ -103,7 +132,7 @@ their canonical type.
 Any of these shapes, keyed by case id:
 
 ```json
-{ "greeting-ar": "اهلا وسهلا بك يا سلطان", "order-json": "{\"id\": 42, \"status\": \"shipped\"}" }
+{ "greeting-ar": "اهلا وسهلا بك يا سارة", "order-json": "{\"id\": 42, \"status\": \"shipped\"}" }
 ```
 
 ```json
@@ -179,11 +208,11 @@ JSON output.
 import { compareOutputs, createSnapshot, normalizeArabic } from 'prompt-regression';
 
 const snapshot = createSnapshot(
-  [{ id: 'greeting', prompt: 'اكتب تحية لسلطان', output: 'أهلاً وسهلاً بك يا سلطان' }],
+  [{ id: 'greeting', prompt: 'اكتب تحية لسارة', output: 'أهلاً وسهلاً بك يا سارة' }],
   { assertionType: 'arabic-normalized', threshold: 0.9 },
 );
 
-const result = compareOutputs(snapshot, { greeting: 'اهلا وسهلا بك يا سلطان' });
+const result = compareOutputs(snapshot, { greeting: 'اهلا وسهلا بك يا سارة' });
 if (!result.ok) console.error(result.score, result.cases[0].assertions);
 ```
 
@@ -195,6 +224,43 @@ overall mean/min/max scores, and the score standard deviation;
 `evaluateAssertion`, `validateSnapshot`, `diffSummary`, `getJsonPath`,
 `formatReport`, and `formatMarkdown` are also exported, with TypeScript
 declarations included.
+
+## How it compares
+
+[promptfoo](https://www.promptfoo.dev/) is the established tool here and
+is stronger where it counts for large suites: it calls providers itself,
+runs prompt × model matrices, and offers model-graded assertions,
+red-teaming, and a results UI. If you need that, use it.
+
+`prompt-regression` is the smaller end of the same idea: no provider
+calls, no config matrix, no dependencies — a snapshot file of
+deterministic assertions scored against outputs you already have, which
+makes it usable offline, in restricted CI, and on logged production
+outputs. Its one specialty promptfoo doesn't ship is Arabic-normalized
+matching. The two also compose: collect outputs however you like, gate
+them here.
+
+## FAQ
+
+**Does it call a model?** Never. It scores outputs you supply, so a run
+costs nothing and gives the same result every time.
+
+**Why not just exact-match everything?** Because wording drifts
+legitimately. Pin the parts you depend on — a JSON field, a number, a
+required phrase, a forbidden string — and let the rest move.
+
+**What if my output is JSON inside prose?** `json-path` needs the whole
+output to parse as JSON; for fenced or embedded JSON, assert with
+`regex`/`contains` on the fields, or extract before scoring.
+
+**How many runs make flakiness meaningful?** Two runs can only say
+pass rates of 0, 0.5, or 1. Five or more start to separate a coin flip
+from a rare slip; `--max-flaky` lets CI enforce whichever bar you set.
+
+**Can a snapshot execute code?** No. Assertions are data: a safe
+JSON-path subset, no custom functions, no shell. Regexes are the one
+sharp edge — a catastrophic pattern runs locally against your outputs,
+so review snapshots like code.
 
 ## Honest limits
 
@@ -223,6 +289,7 @@ declarations included.
 
 ```bash
 node --test
+node benchmark/run.mjs
 ```
 
 ## License

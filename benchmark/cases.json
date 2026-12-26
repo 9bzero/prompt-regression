@@ -1,0 +1,1147 @@
+{
+  "description": "Labeled assertion cases: each assertion run against one output, with the expected pass/fail. Synthetic; includes near-misses that must fail.",
+  "cases": [
+    {
+      "id": "exact-01",
+      "category": "exact",
+      "assertion": {
+        "type": "exact",
+        "value": "Shipped"
+      },
+      "output": "Shipped",
+      "expectPass": true
+    },
+    {
+      "id": "exact-02",
+      "category": "exact",
+      "assertion": {
+        "type": "exact",
+        "value": "Shipped"
+      },
+      "output": " shipped ",
+      "expectPass": false
+    },
+    {
+      "id": "exact-03",
+      "category": "exact",
+      "assertion": {
+        "type": "exact",
+        "value": "Shipped",
+        "caseSensitive": false
+      },
+      "output": "SHIPPED",
+      "expectPass": true
+    },
+    {
+      "id": "exact-04",
+      "category": "exact",
+      "assertion": {
+        "type": "exact",
+        "value": "تم الشحن"
+      },
+      "output": "تم الشحن",
+      "expectPass": true
+    },
+    {
+      "id": "exact-05",
+      "category": "exact",
+      "assertion": {
+        "type": "exact",
+        "value": "تم الشحن"
+      },
+      "output": "تمّ الشحن",
+      "expectPass": false
+    },
+    {
+      "id": "contains-01",
+      "category": "contains",
+      "assertion": {
+        "type": "contains",
+        "value": "30 days"
+      },
+      "output": "Refunds within 30 days.",
+      "expectPass": true
+    },
+    {
+      "id": "not-contains-01",
+      "category": "not-contains",
+      "assertion": {
+        "type": "not-contains",
+        "value": "30 days"
+      },
+      "output": "Refunds within 30 days.",
+      "expectPass": false
+    },
+    {
+      "id": "contains-02",
+      "category": "contains",
+      "assertion": {
+        "type": "contains",
+        "value": "30 days"
+      },
+      "output": "Refunds within 14 days.",
+      "expectPass": false
+    },
+    {
+      "id": "not-contains-02",
+      "category": "not-contains",
+      "assertion": {
+        "type": "not-contains",
+        "value": "30 days"
+      },
+      "output": "Refunds within 14 days.",
+      "expectPass": true
+    },
+    {
+      "id": "contains-03",
+      "category": "contains",
+      "assertion": {
+        "type": "contains",
+        "value": "سارة"
+      },
+      "output": "أهلاً سارة",
+      "expectPass": true
+    },
+    {
+      "id": "not-contains-03",
+      "category": "not-contains",
+      "assertion": {
+        "type": "not-contains",
+        "value": "سارة"
+      },
+      "output": "أهلاً سارة",
+      "expectPass": false
+    },
+    {
+      "id": "contains-04",
+      "category": "contains",
+      "assertion": {
+        "type": "contains",
+        "value": "TODO"
+      },
+      "output": "All done",
+      "expectPass": false
+    },
+    {
+      "id": "not-contains-04",
+      "category": "not-contains",
+      "assertion": {
+        "type": "not-contains",
+        "value": "TODO"
+      },
+      "output": "All done",
+      "expectPass": true
+    },
+    {
+      "id": "contains-all-01",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "price",
+          "tax"
+        ]
+      },
+      "output": "price includes tax",
+      "expectPass": true
+    },
+    {
+      "id": "contains-any-01",
+      "category": "contains-any",
+      "assertion": {
+        "type": "contains-any",
+        "value": [
+          "price",
+          "tax"
+        ]
+      },
+      "output": "price includes tax",
+      "expectPass": true
+    },
+    {
+      "id": "contains-all-02",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "price",
+          "tax"
+        ]
+      },
+      "output": "price only",
+      "expectPass": false
+    },
+    {
+      "id": "contains-any-02",
+      "category": "contains-any",
+      "assertion": {
+        "type": "contains-any",
+        "value": [
+          "price",
+          "tax"
+        ]
+      },
+      "output": "price only",
+      "expectPass": true
+    },
+    {
+      "id": "contains-all-03",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "أ",
+          "ب"
+        ]
+      },
+      "output": "أ ب",
+      "expectPass": true
+    },
+    {
+      "id": "contains-any-03",
+      "category": "contains-any",
+      "assertion": {
+        "type": "contains-any",
+        "value": [
+          "أ",
+          "ب"
+        ]
+      },
+      "output": "أ ب",
+      "expectPass": true
+    },
+    {
+      "id": "contains-any-04",
+      "category": "contains-any",
+      "assertion": {
+        "type": "contains-any",
+        "value": [
+          "x",
+          "y"
+        ]
+      },
+      "output": "neither here",
+      "expectPass": false
+    },
+    {
+      "id": "starts-with-01",
+      "category": "starts-with",
+      "assertion": {
+        "type": "starts-with",
+        "value": "Dear"
+      },
+      "output": "Dear customer,",
+      "expectPass": true
+    },
+    {
+      "id": "starts-with-02",
+      "category": "starts-with",
+      "assertion": {
+        "type": "starts-with",
+        "value": "Dear"
+      },
+      "output": "Hello, dear customer",
+      "expectPass": false
+    },
+    {
+      "id": "ends-with-01",
+      "category": "ends-with",
+      "assertion": {
+        "type": "ends-with",
+        "value": "شكراً لك"
+      },
+      "output": "تم الاستلام، شكراً لك",
+      "expectPass": true
+    },
+    {
+      "id": "ends-with-02",
+      "category": "ends-with",
+      "assertion": {
+        "type": "ends-with",
+        "value": "."
+      },
+      "output": "Done!",
+      "expectPass": false
+    },
+    {
+      "id": "regex-01",
+      "category": "regex",
+      "assertion": {
+        "type": "regex",
+        "value": "\\b\\d{4}\\b"
+      },
+      "output": "code 1234",
+      "expectPass": true
+    },
+    {
+      "id": "not-regex-01",
+      "category": "not-regex",
+      "assertion": {
+        "type": "not-regex",
+        "value": "\\b\\d{4}\\b"
+      },
+      "output": "code 1234",
+      "expectPass": false
+    },
+    {
+      "id": "regex-02",
+      "category": "regex",
+      "assertion": {
+        "type": "regex",
+        "value": "\\b\\d{4}\\b"
+      },
+      "output": "code 123",
+      "expectPass": false
+    },
+    {
+      "id": "not-regex-02",
+      "category": "not-regex",
+      "assertion": {
+        "type": "not-regex",
+        "value": "\\b\\d{4}\\b"
+      },
+      "output": "code 123",
+      "expectPass": true
+    },
+    {
+      "id": "regex-03",
+      "category": "regex",
+      "assertion": {
+        "type": "regex",
+        "value": "^\\{.*\\}$"
+      },
+      "output": "{\"a\":1}",
+      "expectPass": true
+    },
+    {
+      "id": "not-regex-03",
+      "category": "not-regex",
+      "assertion": {
+        "type": "not-regex",
+        "value": "^\\{.*\\}$"
+      },
+      "output": "{\"a\":1}",
+      "expectPass": false
+    },
+    {
+      "id": "json-path-01",
+      "category": "json-path",
+      "assertion": {
+        "type": "json-path",
+        "path": "$.status",
+        "value": "shipped"
+      },
+      "output": "{\"status\":\"shipped\"}",
+      "expectPass": true
+    },
+    {
+      "id": "json-path-02",
+      "category": "json-path",
+      "assertion": {
+        "type": "json-path",
+        "path": "$.status",
+        "value": "shipped"
+      },
+      "output": "{\"status\":\"pending\"}",
+      "expectPass": false
+    },
+    {
+      "id": "json-path-03",
+      "category": "json-path",
+      "assertion": {
+        "type": "json-path",
+        "path": "$.items[0].sku",
+        "value": "BK-1"
+      },
+      "output": "{\"items\":[{\"sku\":\"BK-1\"}]}",
+      "expectPass": true
+    },
+    {
+      "id": "json-path-04",
+      "category": "json-path",
+      "assertion": {
+        "type": "json-path",
+        "path": "$.total",
+        "value": 42
+      },
+      "output": "{\"total\":42}",
+      "expectPass": true
+    },
+    {
+      "id": "json-path-05",
+      "category": "json-path",
+      "assertion": {
+        "type": "json-path",
+        "path": "$.total",
+        "value": 42
+      },
+      "output": "not json",
+      "expectPass": false
+    },
+    {
+      "id": "json-path-06",
+      "category": "json-path",
+      "assertion": {
+        "type": "json-path",
+        "path": "$.id"
+      },
+      "output": "{\"id\":7}",
+      "expectPass": true
+    },
+    {
+      "id": "json-path-07",
+      "category": "json-path",
+      "assertion": {
+        "type": "json-path",
+        "path": "$.id"
+      },
+      "output": "{\"name\":\"x\"}",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-01",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 30,
+        "tolerance": 0
+      },
+      "output": "within 30 days",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-02",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 30,
+        "tolerance": 0
+      },
+      "output": "within 14 days",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-03",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 99.5,
+        "tolerance": 0.5
+      },
+      "output": "total 99.9 SAR",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-04",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 99.5,
+        "tolerance": 0.1
+      },
+      "output": "total 99.9 SAR",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-05",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 2026,
+        "tolerance": 0
+      },
+      "output": "سنة ٢٠٢٦",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-06",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 1234,
+        "tolerance": 0
+      },
+      "output": "المبلغ ١٬٢٣٤ ريال",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-07",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 3.5,
+        "tolerance": 0
+      },
+      "output": "النسبة ٣٫٥٪",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-08",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": -5,
+        "tolerance": 1
+      },
+      "output": "temperature -4.5",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-09",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 10,
+        "tolerance": 0
+      },
+      "output": "no digits here",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-01",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "اهلا وسهلا"
+      },
+      "output": "أهلاً وسهلاً بك",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-02",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "المدرسه"
+      },
+      "output": "ذهبت إلى المدرسة",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-03",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "علي"
+      },
+      "output": "على الطاولة",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-04",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "مسؤول"
+      },
+      "output": "مسئول عن الطلب",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-05",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الطلب رقم 42"
+      },
+      "output": "الطلب رقم ٤٢ جاهز",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-06",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "شكرا لك"
+      },
+      "output": "شكرًا لك",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-07",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "السلام عليكم"
+      },
+      "output": "الســـلام عليكم",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-08",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "تم الشحن"
+      },
+      "output": "لم يتم الشحن بعد",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-09",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "تم الالغاء"
+      },
+      "output": "تم الشحن",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-10",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "كيف اساعدك"
+      },
+      "output": "كيف أقدر أساعدك؟",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-11",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "اهلا بك",
+        "mode": "exact"
+      },
+      "output": "أهلاً بك!",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-12",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "اهلا بك",
+        "mode": "exact"
+      },
+      "output": "أهلاً بك اليوم",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-10",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 0,
+        "tolerance": 0
+      },
+      "output": "المدة 0 يوم",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-11",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 0,
+        "tolerance": 0
+      },
+      "output": "المدة 1 يوم",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-12",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 1,
+        "tolerance": 0
+      },
+      "output": "المدة 1 يوم",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-13",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 1,
+        "tolerance": 0
+      },
+      "output": "المدة 2 يوم",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-14",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 7,
+        "tolerance": 0
+      },
+      "output": "المدة 7 يوم",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-15",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 7,
+        "tolerance": 0
+      },
+      "output": "المدة 8 يوم",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-16",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 14,
+        "tolerance": 0
+      },
+      "output": "المدة 14 يوم",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-17",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 14,
+        "tolerance": 0
+      },
+      "output": "المدة 15 يوم",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-18",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 30,
+        "tolerance": 0
+      },
+      "output": "المدة 30 يوم",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-19",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 30,
+        "tolerance": 0
+      },
+      "output": "المدة 31 يوم",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-20",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 45,
+        "tolerance": 0
+      },
+      "output": "المدة 45 يوم",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-21",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 45,
+        "tolerance": 0
+      },
+      "output": "المدة 46 يوم",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-22",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 90,
+        "tolerance": 0
+      },
+      "output": "المدة 90 يوم",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-23",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 90,
+        "tolerance": 0
+      },
+      "output": "المدة 91 يوم",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-24",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 100,
+        "tolerance": 0
+      },
+      "output": "المدة 100 يوم",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-25",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 100,
+        "tolerance": 0
+      },
+      "output": "المدة 101 يوم",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-26",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 250,
+        "tolerance": 0
+      },
+      "output": "المدة 250 يوم",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-27",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 250,
+        "tolerance": 0
+      },
+      "output": "المدة 251 يوم",
+      "expectPass": false
+    },
+    {
+      "id": "number-close-28",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 999,
+        "tolerance": 0
+      },
+      "output": "المدة 999 يوم",
+      "expectPass": true
+    },
+    {
+      "id": "number-close-29",
+      "category": "number-close",
+      "assertion": {
+        "type": "number-close",
+        "value": 999,
+        "tolerance": 0
+      },
+      "output": "المدة 1000 يوم",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-13",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الاسعار"
+      },
+      "output": "الأسعار شاملة الضريبة",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-14",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الاسعار تماما"
+      },
+      "output": "الأسعار شاملة الضريبة",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-15",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الاجابه"
+      },
+      "output": "الإجابة صحيحة",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-16",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الاجابه تماما"
+      },
+      "output": "الإجابة صحيحة",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-17",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الى المدرسه"
+      },
+      "output": "إلى المدرسة",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-18",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الى المدرسه تماما"
+      },
+      "output": "إلى المدرسة",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-19",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "موسسه"
+      },
+      "output": "مؤسسة خيرية",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-20",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "موسسه تماما"
+      },
+      "output": "مؤسسة خيرية",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-21",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "رييس"
+      },
+      "output": "رئيس القسم",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-22",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "رييس تماما"
+      },
+      "output": "رئيس القسم",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-23",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الهديه"
+      },
+      "output": "الهديّة جاهزة",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-24",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الهديه تماما"
+      },
+      "output": "الهديّة جاهزة",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-25",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "كتاب جديد"
+      },
+      "output": "كِتَابٌ جَدِيدٌ",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-26",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "كتاب جديد تماما"
+      },
+      "output": "كِتَابٌ جَدِيدٌ",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-27",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الطلب جاهز"
+      },
+      "output": "الطــلب جاهــز",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-28",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الطلب جاهز تماما"
+      },
+      "output": "الطــلب جاهــز",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-29",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "عدد 15"
+      },
+      "output": "عدد ١٥ طالب",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-30",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "عدد 15 تماما"
+      },
+      "output": "عدد ١٥ طالب",
+      "expectPass": false
+    },
+    {
+      "id": "arabic-normalized-31",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الساعه 9"
+      },
+      "output": "الساعة ٩ صباحاً",
+      "expectPass": true
+    },
+    {
+      "id": "arabic-normalized-32",
+      "category": "arabic-normalized",
+      "assertion": {
+        "type": "arabic-normalized",
+        "value": "الساعه 9 تماما"
+      },
+      "output": "الساعة ٩ صباحاً",
+      "expectPass": false
+    },
+    {
+      "id": "contains-all-04",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "a",
+          "b"
+        ]
+      },
+      "output": "a b",
+      "expectPass": true
+    },
+    {
+      "id": "contains-all-05",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "a",
+          "b"
+        ]
+      },
+      "output": "a",
+      "expectPass": false
+    },
+    {
+      "id": "contains-all-06",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "x"
+        ]
+      },
+      "output": "x",
+      "expectPass": true
+    },
+    {
+      "id": "contains-all-07",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "x"
+        ]
+      },
+      "output": "x",
+      "expectPass": true
+    },
+    {
+      "id": "contains-all-08",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "الشحن",
+          "الدفع"
+        ]
+      },
+      "output": "الشحن الدفع",
+      "expectPass": true
+    },
+    {
+      "id": "contains-all-09",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "الشحن",
+          "الدفع"
+        ]
+      },
+      "output": "الشحن",
+      "expectPass": false
+    },
+    {
+      "id": "contains-all-10",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "one",
+          "two",
+          "three"
+        ]
+      },
+      "output": "one two three",
+      "expectPass": true
+    },
+    {
+      "id": "contains-all-11",
+      "category": "contains-all",
+      "assertion": {
+        "type": "contains-all",
+        "value": [
+          "one",
+          "two",
+          "three"
+        ]
+      },
+      "output": "one",
+      "expectPass": false
+    }
+  ]
+}

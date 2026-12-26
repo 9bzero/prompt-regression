@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 0.2.0
+
+### Added
+
+- New assertions: `contains-all`, `contains-any`, `starts-with`,
+  `ends-with`, `not-regex`, and `number-close` (first number in the
+  output within a tolerance; Western and Arabic-Indic digits,
+  thousands separators, and Arabic decimal marks understood).
+- Published benchmark: 106 labeled assertion cases in `benchmark/`
+  (near-misses included), reproducible with `node benchmark/run.mjs`.
+
 ### Fixed
 
 - Playground no longer depends on a CDN copy of `@main` (which can lag

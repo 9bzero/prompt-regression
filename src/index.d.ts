@@ -1,4 +1,4 @@
-export type AssertionType = 'exact' | 'contains' | 'not-contains' | 'regex' | 'json-path' | 'arabic-normalized';
+export type AssertionType = 'exact' | 'contains' | 'not-contains' | 'contains-all' | 'contains-any' | 'starts-with' | 'ends-with' | 'regex' | 'not-regex' | 'json-path' | 'number-close' | 'arabic-normalized';
 export declare const ASSERTION_TYPES: AssertionType[];
 
 export interface Assertion {
@@ -7,8 +7,10 @@ export interface Assertion {
   value?: unknown;
   /** json-path only, e.g. "$.user.name" or "$.items[0].id". */
   path?: string;
-  /** regex only. */
+  /** regex / not-regex only. */
   flags?: string;
+  /** number-close only: allowed absolute difference from the first number in the output. Default 0. */
+  tolerance?: number;
   /** arabic-normalized only: "contains" (default) or "exact". */
   mode?: 'contains' | 'exact';
   /** Scoring weight, default 1. */
@@ -44,6 +46,8 @@ export interface AssertionResult {
   id?: string;
   expected?: unknown;
   actual?: unknown;
+  /** contains-all / contains-any: the values that were not found. */
+  missing?: string[];
 }
 
 export interface DiffSummary {

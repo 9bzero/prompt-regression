@@ -10,11 +10,11 @@ const snapshot = {
   threshold: 0.8,
   cases: [
     {
-      id: 'greeting', prompt: 'اكتب تحية لسلطان',
-      expected: 'أهلاً وسهلاً بك يا سلطان',
+      id: 'greeting', prompt: 'اكتب تحية لسارة',
+      expected: 'أهلاً وسهلاً بك يا سارة',
       assertions: [
-        { type: 'arabic-normalized', value: 'اهلا وسهلا بك يا سلطان' },
-        { type: 'contains', value: 'سلطان' },
+        { type: 'arabic-normalized', value: 'اهلا وسهلا بك يا سارة' },
+        { type: 'contains', value: 'سارة' },
       ],
     },
     {
@@ -90,7 +90,7 @@ test('arabic-normalized contains and exact modes', () => {
 
 test('compareOutputs scores a fully passing candidate at 1', () => {
   const r = compareOutputs(snapshot, {
-    greeting: 'اهلا وسهلا بك يا سلطان، كيف اساعدك؟',
+    greeting: 'اهلا وسهلا بك يا سارة، كيف اساعدك؟',
     order: '{"id": 42, "status": "shipped"}',
   });
   assert.equal(r.ok, true);
@@ -117,7 +117,7 @@ test('weights move the score', () => {
 });
 
 test('missing candidate fails its case; extra candidates are reported, not fatal', () => {
-  const r = compareOutputs(snapshot, { greeting: 'اهلا وسهلا بك يا سلطان', mystery: '?' }, { threshold: 0 });
+  const r = compareOutputs(snapshot, { greeting: 'اهلا وسهلا بك يا سارة', mystery: '?' }, { threshold: 0 });
   assert.deepEqual(r.summary.missingCandidates, ['order']);
   assert.deepEqual(r.summary.extraCandidates, ['mystery']);
   assert.equal(r.cases.find((c) => c.id === 'order').ok, false);
@@ -125,11 +125,11 @@ test('missing candidate fails its case; extra candidates are reported, not fatal
 
 test('candidate shapes: array, outputs wrapper, single string', () => {
   const byArray = compareOutputs(snapshot, [
-    { id: 'greeting', output: 'اهلا وسهلا بك يا سلطان' },
+    { id: 'greeting', output: 'اهلا وسهلا بك يا سارة' },
     { id: 'order', output: '{"id": 1, "status": "shipped"}' },
   ]);
   assert.equal(byArray.score, 1);
-  const wrapped = compareOutputs(snapshot, { outputs: { greeting: 'اهلا وسهلا بك يا سلطان', order: '{"id": 1, "status": "shipped"}' } });
+  const wrapped = compareOutputs(snapshot, { outputs: { greeting: 'اهلا وسهلا بك يا سارة', order: '{"id": 1, "status": "shipped"}' } });
   assert.equal(wrapped.score, 1);
   const one = { cases: [{ id: 'only', assertions: [{ type: 'exact', value: 'hi' }] }] };
   assert.equal(compareOutputs(one, 'hi').ok, true);
@@ -146,7 +146,7 @@ test('diff summary counts lines and similarity', () => {
 });
 
 test('case result carries a diff against expected', () => {
-  const r = compareOutputs(snapshot, { greeting: 'مرحبا يا سلطان', order: '{"id": 1, "status": "shipped"}' });
+  const r = compareOutputs(snapshot, { greeting: 'مرحبا يا سارة', order: '{"id": 1, "status": "shipped"}' });
   const greeting = r.cases[0];
   assert.ok(greeting.diff);
   assert.ok(greeting.diff.similarity < 1);
@@ -273,4 +273,37 @@ test('playground ships a synced local copy of the library (no CDN dependency)', 
   assert.equal(docsCopy, src, 'docs/prompt-regression.js must match src/index.js — copy it over after editing the library');
   const page = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
   assert.match(page, /import\('\.\/prompt-regression\.js'\)/);
+});
+
+test('contains-all / contains-any / starts-with / ends-with / not-regex', () => {
+  assert.equal(evaluateAssertion({ type: 'contains-all', value: ['price', 'tax'] }, 'price + tax').pass, true);
+  const miss = evaluateAssertion({ type: 'contains-all', value: ['price', 'tax'] }, 'price only');
+  assert.equal(miss.pass, false);
+  assert.deepEqual(miss.missing, ['tax']);
+  assert.equal(evaluateAssertion({ type: 'contains-any', value: ['x', 'y'] }, 'only y').pass, true);
+  assert.equal(evaluateAssertion({ type: 'contains-any', value: ['x', 'y'] }, 'neither').pass, false);
+  assert.throws(() => evaluateAssertion({ type: 'contains-all', value: 'x' }, 'x'), /non-empty array/);
+  assert.equal(evaluateAssertion({ type: 'starts-with', value: 'Dear' }, 'Dear customer').pass, true);
+  assert.equal(evaluateAssertion({ type: 'ends-with', value: 'شكراً لك' }, 'تم، شكراً لك').pass, true);
+  assert.equal(evaluateAssertion({ type: 'not-regex', value: '\\bTODO\\b' }, 'all done').pass, true);
+  assert.equal(evaluateAssertion({ type: 'not-regex', value: '\\bTODO\\b' }, 'TODO: fix').pass, false);
+});
+
+test('number-close reads Western and Arabic-Indic numbers with tolerance', () => {
+  assert.equal(evaluateAssertion({ type: 'number-close', value: 30 }, 'within 30 days').pass, true);
+  assert.equal(evaluateAssertion({ type: 'number-close', value: 30 }, 'within 14 days').pass, false);
+  assert.equal(evaluateAssertion({ type: 'number-close', value: 99.5, tolerance: 0.5 }, 'total 99.9').pass, true);
+  assert.equal(evaluateAssertion({ type: 'number-close', value: 2026 }, 'سنة ٢٠٢٦').pass, true);
+  assert.equal(evaluateAssertion({ type: 'number-close', value: 1234 }, 'المبلغ ١٬٢٣٤ ريال').pass, true);
+  assert.equal(evaluateAssertion({ type: 'number-close', value: 10 }, 'no digits').pass, false);
+  assert.throws(() => evaluateAssertion({ type: 'number-close', value: 'x' }, '1'), /numeric value/);
+});
+
+test('benchmark corpus is labeled and fully reproduced', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { cases } = JSON.parse(readFileSync(new URL('../benchmark/cases.json', import.meta.url), 'utf8'));
+  assert.ok(cases.length >= 100);
+  for (const c of cases) {
+    assert.equal(evaluateAssertion(c.assertion, c.output).pass, c.expectPass, c.id);
+  }
 });
