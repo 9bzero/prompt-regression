@@ -1,4 +1,4 @@
-# Did your prompt change break the output?
+# prompt-regression
 
 [![CI](https://github.com/9bzero/prompt-regression/actions/workflows/ci.yml/badge.svg)](https://github.com/9bzero/prompt-regression/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/9bzero/prompt-regression)](https://github.com/9bzero/prompt-regression/releases) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE) [![Node >=18](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](package.json)
 
@@ -13,13 +13,13 @@ below your threshold.
   hamza seating, ة/ه, and Arabic-Indic digits don't cause false alarms.
 - **Flakiness, measured:** score repeated runs and see which assertions
   are stable-pass, stable-fail, or flaky, with pass rates.
-- **Honest scope:** a regression gate, not a semantic judge — see
-  [honest limits](#honest-limits).
+- **Scope:** a regression gate, not a semantic judge — see
+  [honest limits](#limitations).
 
 **[Try it in your browser](https://9bzero.github.io/prompt-regression/)** —
 the same library runs in your page; nothing is uploaded.
 
-## 10-second demo
+## Try it
 
 ```bash
 git clone https://github.com/9bzero/prompt-regression.git
@@ -47,7 +47,7 @@ $ prompt-regression examples/snapshot.json examples/candidate-regressed.json
 FAIL — score 0.2222 vs threshold 0.8; 0/3 cases, 2/8 assertions passed.
 ```
 
-## Evidence, not adjectives
+## Benchmark
 
 | Check | Published result |
 | --- | ---: |
@@ -262,7 +262,7 @@ JSON-path subset, no custom functions, no shell. Regexes are the one
 sharp edge — a catastrophic pattern runs locally against your outputs,
 so review snapshots like code.
 
-## Honest limits
+## Limitations
 
 - **Not a semantic judge.** Assertions are deterministic string/JSON
   checks. A fluent but wrong answer that happens to contain the required
@@ -296,9 +296,7 @@ node benchmark/run.mjs
 
 MIT
 
-## Related tools
-
-Part of a small local-first toolkit for Arabic AI workflows:
+## Other tools
 
 - [arabic-prompt-check](https://github.com/9bzero/arabic-prompt-check) — lint Arabic prompts before they reach a model.
 - [ai-output-validator](https://github.com/9bzero/ai-output-validator) — validate structured model output and flag leaks.

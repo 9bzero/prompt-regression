@@ -6,7 +6,7 @@
   "bugs": {
     "url": "https://github.com/9bzero/prompt-regression/issues"
   },
-  "description": "Did your prompt change break the output? Zero-dependency local regression checks for LLM prompts: snapshot assertions (exact, contains-all/any, regex, JSON-path, numeric tolerance, Arabic-normalized), score candidate outputs, fail CI below a threshold. No API keys, no network.",
+  "description": "Zero-dependency local regression checks for LLM prompts: snapshot assertions (exact, contains-all/any, regex, JSON-path, numeric tolerance, Arabic-normalized), score candidate outputs, fail CI below a threshold. No API keys, no network.",
   "engines": {
     "node": ">=18"
   },
